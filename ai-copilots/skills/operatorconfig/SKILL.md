@@ -3,8 +3,9 @@ name: operatorconfig
 description: >-
   Operate github.com/behaviorengineering/operatorconfig: XDG config discovery,
   Viper YAML load, env then keyring then optional SOPS secrets, YAML secrets
-  list, Options.Keyring and Options.SecretFile injection. Use when wiring Load,
-  ResolveConfigPath, ResolveSecrets, InitUserConfig, or deploy export-env.
+  list, Options.Keyring and Options.SecretFile injection, and host secret set
+  CLI (positional ENV, hidden prompt). Use when wiring Load, ResolveConfigPath,
+  ResolveSecrets, InitUserConfig, secret set, or deploy export-env.
 ---
 
 # operatorconfig library
@@ -79,6 +80,28 @@ Service id = `Options.App`. Account = secret env name.
 
 - Enforcement: Unit tests inject `NewMemKeyring` and `MemSecretFile`
 - Violation: STOP, add injection seams, re-verify
+
+## Host secret set CLI
+
+Account on `Keyring.Set` is the env name. Hosts MUST NOT invent a second name for the same secret (`--env` as a required flag).
+
+**CONSTRAINT:** Host CLIs that write this keyring MUST expose `<bin> secret set <ENV>`. MUST default to a hidden TTY prompt. MUST accept `--stdin` for scripts. MAY accept insecure `--password` / `-p` with a warning on stderr. MUST NOT require `--env` or `--value`. MUST NOT make a command-line value the only way to pass the secret.
+
+- Enforcement: Read host `secret set` Use/Args/flags; grep `MarkFlagRequired("env")` and `MarkFlagRequired("value")`
+- Violation: STOP, match this contract, re-verify
+
+CORRECT:
+```text
+<bin> secret set REDIS_PASSWORD
+printf %s "$REDIS_PASSWORD" | <bin> secret set --stdin REDIS_PASSWORD
+```
+
+PROHIBITED:
+```text
+<bin> secret set --env REDIS_PASSWORD --value 's3cr3t'
+```
+
+Pack skill `operator-config` restates this contract for Cursor agents.
 
 ## Host integration
 
